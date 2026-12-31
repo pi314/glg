@@ -38,12 +38,14 @@ class GitFileMonitor(FileSystemEventHandler):
         self.callback()
 
 
-def git_log_thread_main():
+def git_log_thread_main(targets):
     global pager_proc
+
+    targets = targets or []
 
     while True:
         # retrieve git log
-        git_lg_proc = iroiro.run(['git', '--no-pager', 'lg', '--color=always'], stdin=None, stdout=True, stderr=True)
+        git_lg_proc = iroiro.run(['git', '--no-pager', 'lg', '--color=always'] + targets, stdin=None, stdout=True, stderr=True)
         if git_lg_proc.stderr:
             for line in git_lg_proc.stderr:
                 print(line, file=sys.stderr)
@@ -92,6 +94,7 @@ def main():
             description='git lg that automatically refresh')
     parser.add_argument('--debug', action='store_true', default=False,
                         help='Enable debug log')
+    parser.add_argument('targets', nargs='*', help='targets')
 
     args = parser.parse_args()
 
@@ -177,7 +180,7 @@ def main():
     git_head_observer.schedule(looker2, dot_git_refs, recursive=True)
     git_head_observer.start()
 
-    t = threading.Thread(target=git_log_thread_main)
+    t = threading.Thread(target=git_log_thread_main, args=(args.targets,))
     t.daemon = True
     t.start()
 
